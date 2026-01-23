@@ -14,6 +14,8 @@ body {
     min-height: 100vh;
 }
 
+.wrapper { display: flex; gap: 20px; }
+
 .container {
     background: #020617;
     padding: 30px;
@@ -23,9 +25,26 @@ body {
     text-align: center;
 }
 
-h1 {
-    margin-bottom: 8px;
+.lista {
+    background: #020617;
+    padding: 15px;
+    border-radius: 12px;
+    width: 280px;
+    height: 520px;
+    overflow-y: auto;
+    box-shadow: 0 0 25px rgba(0,0,0,0.6);
 }
+
+.lista h3 { margin-top: 0; font-size: 16px; text-align: center; }
+
+.lista-palavras {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #cbd5f5;
+    white-space: pre-wrap;
+}
+
+h1 { margin-bottom: 8px; }
 
 .grid {
     display: grid;
@@ -77,23 +96,31 @@ button {
     color: white;
 }
 
-.message {
-    margin-top: 15px;
-    font-weight: bold;
-}
+.message { margin-top: 15px; font-weight: bold; }
 </style>
 </head>
 <body>
-<div class="container">
-    <h1>Jogo Termo</h1>
-    <p>Descubra a palavra secreta de 6 letras (10 tentativas)</p>
+<div class="wrapper">
 
-    <div id="grid" class="grid"></div>
+    <!-- JOGO -->
+    <div class="container">
+        <h1>Jogo Termo</h1>
+        <p>Descubra a palavra secreta de 6 letras (10 tentativas)</p>
 
-    <input type="text" id="input" maxlength="6" placeholder="Digite uma palavra">
-    <button onclick="enviarPalpite()">Enviar</button>
+        <div id="grid" class="grid"></div>
 
-    <div id="message" class="message"></div>
+        <input type="text" id="input" maxlength="6" placeholder="Digite uma palavra">
+        <button onclick="enviarPalpite()">Enviar</button>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <!-- COLINHA -->
+    <div class="lista">
+        <h3>Palavras válidas</h3>
+        <div id="listaPalavras" class="lista-palavras">Carregando dicionário...</div>
+    </div>
+
 </div>
 
 <script>
@@ -102,21 +129,34 @@ let segredo = "";
 let tentativa = 0;
 const MAX_TENTATIVAS = 10;
 
-// Carrega o seu arquivo de palavras (palavras_6_letras.txt)
+// === LEITURA SIMPLES E CONFIÁVEL DO ARQUIVO ===
 fetch("palavras_6_letras.txt")
     .then(res => res.text())
     .then(texto => {
-        dicionario = texto
-            .split(/\s+/)
-            .map(p => p.toLowerCase())
+        // separa APENAS por linhas (formato mais comum em dicionários)
+        const linhas = texto.split(/\r?\n/);
+
+        dicionario = linhas
+            .map(p => p.trim().toLowerCase())
             .filter(p => p.length === 6);
 
+        if (dicionario.length === 0) {
+            document.getElementById("listaPalavras").textContent = "Arquivo carregado, mas nenhuma linha com 6 letras foi encontrada.";
+            alert("O arquivo foi lido, mas nenhuma palavra de 6 letras foi encontrada.\nVerifique se cada palavra está em uma linha.");
+            return;
+        }
+
         segredo = dicionario[Math.floor(Math.random() * dicionario.length)];
+
         criarGrade();
-        console.log("Segredo (debug):", segredo); // pode remover depois
+        mostrarLista();
+
+        console.log("Total de palavras carregadas:", dicionario.length);
+        console.log("Primeiras palavras:", dicionario.slice(0, 10));
+        console.log("Segredo (debug):", segredo);
     })
     .catch(() => {
-        alert("Erro ao carregar o arquivo palavras_6_letras.txt. Coloque-o junto do index.html no GitHub Pages.");
+        alert("Erro ao carregar palavras_6_letras.txt. Ele deve estar no MESMO diretório do index.html");
     });
 
 function criarGrade() {
@@ -145,6 +185,12 @@ function criarGrade() {
     }
 }
 
+// MOSTRA A LISTA VISUAL
+function mostrarLista() {
+    const div = document.getElementById("listaPalavras");
+    div.textContent = dicionario.join("\n");
+}
+
 function palavraValida(palavra) {
     return dicionario.includes(palavra);
 }
@@ -153,7 +199,6 @@ function gerarFeedback(segredo, palpite) {
     let feedback = Array(6).fill(" ");
     let usado = Array(6).fill(false);
 
-    // acertos exatos
     for (let i = 0; i < 6; i++) {
         if (palpite[i] === segredo[i]) {
             feedback[i] = "o";
@@ -161,7 +206,6 @@ function gerarFeedback(segredo, palpite) {
         }
     }
 
-    // letras corretas em posição errada
     for (let i = 0; i < 6; i++) {
         if (feedback[i] === "o") continue;
 
@@ -181,7 +225,7 @@ function enviarPalpite() {
     if (tentativa >= MAX_TENTATIVAS) return;
 
     const input = document.getElementById("input");
-    const palavra = input.value.toLowerCase();
+    const palavra = input.value.toLowerCase().trim();
     const message = document.getElementById("message");
 
     if (palavra.length !== 6) {
