@@ -1,41 +1,29 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <vector>
+
+using namespace std;
 
 int main() {
-    std::ifstream entrada("br-sem-acentos.txt");
-    std::ofstream saida("palavras_6_letras.txt");
+    ifstream inputFile("br-sem-acentos.txt");
+    ofstream outputFile("palavras_6_letras.txt");
 
-    if (!entrada.is_open()) {
-        std::cout << "Erro ao abrir o arquivo de entrada.\n";
+    if (!inputFile) {
+        cerr << "Erro ao abrir o arquivo de entrada." << endl;
         return 1;
     }
 
-    if (!saida.is_open()) {
-        std::cout << "Erro ao criar o arquivo de saída.\n";
-        return 1;
-    }
-
-    std::string palavra;
-    int contador = 0;
-
-    while (std::getline(entrada, palavra)) {
-        // remove possível '\r' do final (Windows)
-        if (!palavra.empty() && palavra.back() == '\r')
-            palavra.pop_back();
-
+    string palavra;
+    while (inputFile >> palavra) {
         if (palavra.length() == 6) {
-            saida << palavra << "\n";
-            contador++;
+            outputFile << palavra << endl;  // Escreve as palavras de 6 letras no arquivo
         }
     }
 
-    entrada.close();
-    saida.close();
-
-    std::cout << "Processo finalizado!\n";
-    std::cout << "Total de palavras com 6 letras: " << contador << "\n";
-    std::cout << "Arquivo gerado: palavras_6_letras.txt\n";
+    inputFile.close();
+    outputFile.close();
+    cout << "Palavras de 6 letras extraídas com sucesso!" << endl;
 
     return 0;
 }
