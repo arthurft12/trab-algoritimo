@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Jogo Termo</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    background: #020617;
+    padding: 30px;
+    border-radius: 12px;
+    width: 380px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.6);
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 8px;
+}
+
+.grid {
+    display: grid;
+    grid-template-rows: repeat(10, auto);
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+}
+
+.cell {
+    border: 2px solid #334155;
+    padding: 12px 0;
+    font-size: 20px;
+    text-transform: uppercase;
+    background: #020617;
+}
+
+.feedback {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    margin-top: -2px;
+    color: #94a3b8;
+    font-size: 18px;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    font-size: 18px;
+    margin-top: 15px;
+    text-transform: lowercase;
+    border-radius: 6px;
+    border: none;
+}
+
+button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    border: none;
+    background: #2563eb;
+    color: white;
+}
+
+.message {
+    margin-top: 15px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Jogo Termo</h1>
+    <p>Descubra a palavra secreta de 6 letras (10 tentativas)</p>
+
+    <div id="grid" class="grid"></div>
+
+    <input type="text" id="input" maxlength="6" placeholder="Digite uma palavra">
+    <button onclick="enviarPalpite()">Enviar</button>
+
+    <div id="message" class="message"></div>
+</div>
+
+<script>
+let dicionario = [];
+let segredo = "";
+let tentativa = 0;
+const MAX_TENTATIVAS = 10;
+
+// Carrega o seu arquivo de palavras (palavras_6_letras.txt)
+fetch("palavras_6_letras.txt")
+    .then(res => res.text())
+    .then(texto => {
+        dicionario = texto
+            .split(/\s+/)
+            .map(p => p.toLowerCase())
+            .filter(p => p.length === 6);
+
+        segredo = dicionario[Math.floor(Math.random() * dicionario.length)];
+        criarGrade();
+        console.log("Segredo (debug):", segredo); // pode remover depois
+    })
+    .catch(() => {
+        alert("Erro ao carregar o arquivo palavras_6_letras.txt. Coloque-o junto do index.html no GitHub Pages.");
+    });
+
+function criarGrade() {
+    const grid = document.getElementById("grid");
+
+    for (let i = 0; i < MAX_TENTATIVAS; i++) {
+        const row = document.createElement("div");
+        row.className = "row";
+
+        for (let j = 0; j < 6; j++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            row.appendChild(cell);
+        }
+
+        const feedback = document.createElement("div");
+        feedback.className = "feedback";
+
+        for (let j = 0; j < 6; j++) {
+            const f = document.createElement("div");
+            feedback.appendChild(f);
+        }
+
+        grid.appendChild(row);
+        grid.appendChild(feedback);
+    }
+}
+
+function palavraValida(palavra) {
+    return dicionario.includes(palavra);
+}
+
+function gerarFeedback(segredo, palpite) {
+    let feedback = Array(6).fill(" ");
+    let usado = Array(6).fill(false);
+
+    // acertos exatos
+    for (let i = 0; i < 6; i++) {
+        if (palpite[i] === segredo[i]) {
+            feedback[i] = "o";
+            usado[i] = true;
+        }
+    }
+
+    // letras corretas em posição errada
+    for (let i = 0; i < 6; i++) {
+        if (feedback[i] === "o") continue;
+
+        for (let j = 0; j < 6; j++) {
+            if (!usado[j] && palpite[i] === segredo[j]) {
+                feedback[i] = "x";
+                usado[j] = true;
+                break;
+            }
+        }
+    }
+
+    return feedback;
+}
+
+function enviarPalpite() {
+    if (tentativa >= MAX_TENTATIVAS) return;
+
+    const input = document.getElementById("input");
+    const palavra = input.value.toLowerCase();
+    const message = document.getElementById("message");
+
+    if (palavra.length !== 6) {
+        message.textContent = "A palavra deve ter exatamente 6 letras.";
+        return;
+    }
+
+    if (!palavraValida(palavra)) {
+        message.textContent = "Palavra inexistente no dicionário.";
+        return;
+    }
+
+    const grid = document.getElementById("grid");
+    const row = grid.children[tentativa * 2];
+    const feedbackRow = grid.children[tentativa * 2 + 1];
+
+    for (let i = 0; i < 6; i++) {
+        row.children[i].textContent = palavra[i];
+    }
+
+    const feedback = gerarFeedback(segredo, palavra);
+
+    for (let i = 0; i < 6; i++) {
+        feedbackRow.children[i].textContent = feedback[i];
+    }
+
+    tentativa++;
+    input.value = "";
+
+    if (palavra === segredo) {
+        message.textContent = "PARABÉNS! Você acertou a senha!";
+        input.disabled = true;
+    } else if (tentativa === MAX_TENTATIVAS) {
+        message.textContent = "Tentativas esgotadas. Palavra secreta: " + segredo;
+        input.disabled = true;
+    } else {
+        message.textContent = "";
+    }
+}
+</script>
+</body>
+</html>
